@@ -6,11 +6,13 @@
 
 首版验收已完成，用电与自动过期已有人工验收。当前正式Release **v0.3.2** 支持全局日期显示切换与详情取消日期草稿，该版已完成P60必要测试及原数据恢复，见[验证摘要](docs/verification/t012-p60.md)。正式安装包、使用说明和校验文件见 [GitHub Release](https://github.com/Jie-account/task-widget/releases/tag/v0.3.2)，交付范围见[发布说明](docs/releases/v0.3.2.md)。
 
-支持三个任务视图、表管理、拖拽排序及JSON整体导入／导出，操作见[使用说明](docs/user-guide.md)。正式包沿用原型签名，可覆盖升级。
+当前正式版支持三个任务视图、表管理、拖拽排序及JSON整体导入／导出，操作见[使用说明](docs/user-guide.md)。正式包沿用原型签名，可覆盖升级。
 
 组件表标签最后一页的“＋”可直接新建表，保存后返回桌面并自动选中新表。当前交付状态见[任务清单](docs/progress.md)。
 
 T-013的组件空白加载占位已完成离线检查，开发版0.3.3-local/code12已覆盖安装P60；升级前后导出逐字段一致，原数据、组件实例及当前列表保留。用户已完成人工检查，本项已收尾，见[验证与交付记录](docs/verification/t013-offline.md)。正式Release仍为v0.3.2。
+
+当前开发T-014：未完成总览内的有日期／无日期分组可独立折叠，已完成保留独立入口；离线实现、34项针对性测试及候选构建已完成，下一阶段连机，见[离线结果](docs/verification/t014-offline.md)及[进度](docs/progress.md)。
 
 ## 从这里接续
 

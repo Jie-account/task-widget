@@ -63,6 +63,8 @@ SDK 路径由本机 `local.properties` 或 `ANDROID_HOME` 提供。需要复用�
 
 T-013开发版0.3.3-local/code12将`getLoadingView()`改为显式返回`task_loading.xml`：52dp黑色空白占位，与任务行同高，加载后由真实行替换。构建、lint与编译布局核对已通过，候选留存`dist/task-widget-0.3.3-local/`。该包已从0.3.2同签名覆盖安装，升级前后JSON业务逐字段一致，原组件保留；用户已完成人工检查，见[验证与交付记录](verification/t013-offline.md)。正式Release仍为0.3.2。
 
+T-014开发版0.4.0-local/code13在App和组件提供两种主入口及未完成分组折叠。共用`TaskOverview`生成列表行，组内复用现有排序，折叠偏好单独保存；旧快照和JSON格式沿用。34项针对性测试、候选构建与lint通过，候选留存`dist/task-widget-0.4.0-local/`，见[离线结果](verification/t014-offline.md)。下一阶段连机，状态见[进度](progress.md)。
+
 独立 `acceptance` 构建变体使用 `.acceptance` 应用标识后缀和“任务组件·验收”显示名，用于在独立私有目录验证首次启动，避免清空现用主应用。可在构建脚本的 `-Tasks` 列表增加 `assembleAcceptance`；该临时包已完成新安装验收并卸载，日常安装使用主包。
 
 新安装创建一张空的“默认”表。首页顶部“…”→“表管理”可新建、重命名、长按拖拽排序、删除表；删除前确认完整表名与含已完成的任务数，始终保留至少一张。表删除后清理所属任务并修正入口选择。

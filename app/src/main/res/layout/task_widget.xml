@@ -11,8 +11,7 @@
         <TextView android:id="@+id/next_page" style="@style/WidgetAction" android:layout_width="32dp" android:text="›" android:contentDescription="下一页表标签" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical">
-        <TextView android:id="@+id/view_dated" style="@style/WidgetView" android:text="有日期" />
-        <TextView android:id="@+id/view_undated" style="@style/WidgetView" android:text="无日期" />
+        <TextView android:id="@+id/view_dated" style="@style/WidgetView" android:text="未完成" />
         <TextView android:id="@+id/view_done" style="@style/WidgetView" android:text="已完成" />
         <TextView android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
         <TextView android:id="@+id/add_task" style="@style/WidgetAction" android:text="＋" android:contentDescription="添加任务" />

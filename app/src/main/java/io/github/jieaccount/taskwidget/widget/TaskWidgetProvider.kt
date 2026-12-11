@@ -17,6 +17,8 @@ import io.github.jieaccount.taskwidget.data.TaskStore
 import io.github.jieaccount.taskwidget.data.TaskRules
 import io.github.jieaccount.taskwidget.data.TaskView
 import io.github.jieaccount.taskwidget.data.DateDisplayPreferences
+import io.github.jieaccount.taskwidget.data.OverviewMode
+import io.github.jieaccount.taskwidget.data.OverviewPreferences
 import io.github.jieaccount.taskwidget.ui.FlowActivity
 import java.time.LocalDate
 
@@ -74,6 +76,8 @@ class TaskWidgetProvider : AppWidgetProvider() {
         fun refresh(context: Context, id: Int, resetScroll: Boolean = false) {
             val state = TaskStore.load(context)
             val selection = TaskStore.selection(context, id)
+            val mode = OverviewMode.from(selection.view)
+            val collapsed = OverviewPreferences.read(context, id, selection.tableId)
             val views = RemoteViews(context.packageName, R.layout.task_widget)
             val manager = AppWidgetManager.getInstance(context)
             val tabs = intArrayOf(R.id.table_one, R.id.table_two, R.id.table_three)
@@ -87,10 +91,10 @@ class TaskWidgetProvider : AppWidgetProvider() {
                     views.setOnClickPendingIntent(viewId, navigation(context, id, "table", table = table.id))
                 }
             }
-            listOf(R.id.view_dated to TaskView.DATED, R.id.view_undated to TaskView.UNDATED, R.id.view_done to TaskView.DONE).forEach { (viewId, view) ->
-                views.setTextColor(viewId, if (view == selection.view) Color.WHITE else Color.LTGRAY)
-                views.setInt(viewId, "setBackgroundResource", if (view == selection.view) R.drawable.selected_tab else android.R.color.transparent)
-                views.setOnClickPendingIntent(viewId, navigation(context, id, "view", view = view))
+            listOf(R.id.view_dated to OverviewMode.PENDING, R.id.view_done to OverviewMode.DONE).forEach { (viewId, target) ->
+                views.setTextColor(viewId, if (target == mode) Color.WHITE else Color.LTGRAY)
+                views.setInt(viewId, "setBackgroundResource", if (target == mode) R.drawable.selected_tab else android.R.color.transparent)
+                views.setOnClickPendingIntent(viewId, navigation(context, id, "view", view = target.storedView))
             }
             val previousEnabled = selection.page > 0
             val lastPage = TaskRules.pageCount(state.tables.size) - 1
@@ -111,8 +115,10 @@ class TaskWidgetProvider : AppWidgetProvider() {
                 .putExtra("tableId", selection.tableId)
                 .putExtra("view", selection.view.name)
                 .putExtra("dateMode", DateDisplayPreferences.read(context).name)
+                .putExtra("datedCollapsed", collapsed.dated)
+                .putExtra("undatedCollapsed", collapsed.undated)
                 // 显示上下文变化时重新绑定集合，避免宿主沿用旧日期或失效连接的行缓存。
-                .setData(Uri.parse("taskwidget://collection/$id/${selection.tableId}/${selection.view.name}/${DateDisplayPreferences.read(context).name}/${LocalDate.now()}/${state.tasks.hashCode()}"))
+                .setData(Uri.parse("taskwidget://collection/$id/${selection.tableId}/${mode.name}/${collapsed.dated}/${collapsed.undated}/${DateDisplayPreferences.read(context).name}/${LocalDate.now()}/${state.tasks.hashCode()}"))
             views.setRemoteAdapter(R.id.task_list, adapter)
             // 集合行需要 fill-in Intent；菜单另需接收系统提供的点击矩形。
             val rowIntent = FlowActivity.intent(context, "row", selection.tableId, selection.view, widgetId = id)

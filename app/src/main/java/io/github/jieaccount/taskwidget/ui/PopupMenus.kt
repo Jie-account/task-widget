@@ -23,8 +23,8 @@ import kotlin.math.roundToInt
 /** App 与桌面组件沿用相同的子表菜单项。 */
 @Composable
 fun SubtableMenuItems(view: TaskView, onSort: () -> Unit) {
-    if (view == TaskView.UNDATED) {
-        DropdownMenuItem(text = { Text("修改排序") }, onClick = onSort)
+    if (view != TaskView.DONE) {
+        DropdownMenuItem(text = { Text("无日期排序") }, onClick = onSort)
     } else {
         DropdownMenuItem(text = { Text("当前子表暂无可用操作") }, onClick = {}, enabled = false)
     }

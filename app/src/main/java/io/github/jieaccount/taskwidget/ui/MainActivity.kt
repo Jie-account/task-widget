@@ -125,7 +125,11 @@ class MainActivity : ComponentActivity() {
         var selected by remember(version) { mutableStateOf(state.selections[TaskRepository.APP_ENTRANCE] ?: WidgetSelection(state.tables.first().id)) }
         val tableId = selected.tableId
         val view = selected.view
+        val mode = OverviewMode.from(view)
         val page = selected.page
+        var collapsed by remember(version, tableId) {
+            mutableStateOf(OverviewPreferences.read(this, TaskRepository.APP_ENTRANCE, tableId))
+        }
         fun choose(next: WidgetSelection) {
             runCatching { TaskStore.select(this, TaskRepository.APP_ENTRANCE, next) }
                 .onSuccess { selected = next }
@@ -140,7 +144,7 @@ class MainActivity : ComponentActivity() {
                 delay(Duration.between(current.toInstant(), boundary).toMillis().coerceAtLeast(1))
             }
         }
-        val visible = TaskRules.visible(state.tasks, tableId, view)
+        val rows = TaskOverview.rows(state.tasks, tableId, mode, collapsed)
         var appMenu by remember { mutableStateOf(false) }
         var subtableMenu by remember(tableId, view) { mutableStateOf(false) }
         val listState = rememberLazyListState()
@@ -186,9 +190,9 @@ class MainActivity : ComponentActivity() {
                         SymbolButton("›", "下一页表标签", { choose(selected.copy(page = page + 1)) }, Modifier.width(32.dp), enabled = page < TaskRules.pageCount(state.tables.size) - 1)
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TaskView.entries.forEach { target ->
-                            TextButton(onClick = { choose(selected.copy(view = target)) }, contentPadding = PaddingValues(6.dp)) {
-                                Text(target.label, color = if (target == view) Color.White else Color.Gray)
+                        OverviewMode.entries.forEach { target ->
+                            TextButton(onClick = { choose(selected.copy(view = target.storedView)) }, contentPadding = PaddingValues(6.dp)) {
+                                Text(target.label, color = if (target == mode) Color.White else Color.Gray)
                             }
                         }
                         Spacer(Modifier.weight(1f))
@@ -201,18 +205,26 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    if (visible.isEmpty()) {
+                    if (rows.isEmpty()) {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                             Text(if (view == TaskView.DONE) "当前没有已完成任务" else "点击右上方+添加任务", color = Color.Gray)
                         }
                     } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
-                        items(visible, key = { it.id }) { task ->
+                        items(rows, key = { it.stableId }) { row ->
+                            if (row is OverviewRow.Header) {
+                                Text(row.label, color = Color.LightGray, style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
+                                        collapsed = OverviewPreferences.toggle(this@MainActivity, TaskRepository.APP_ENTRANCE, tableId, row.group)
+                                    }.semantics { contentDescription = row.description }.padding(horizontal = 12.dp, vertical = 12.dp))
+                                return@items
+                            }
+                            val task = (row as OverviewRow.Task).item
                             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                                 SymbolButton(if (task.done) "☑" else "☐", if (task.done) "恢复未完成：${task.title}" else "完成任务：${task.title}",
                                     { open(if (task.done) "restore" else "complete", task.id) }, Modifier.width(40.dp))
                                 Text(task.title.replace('\n', ' '), Modifier.weight(1f).clickable { open("edit", task.id) }.padding(vertical = 16.dp),
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (TaskRules.overdue(task, now)) Color(0xFFFF8585) else Color.White)
-                                if (view == TaskView.DATED) Text(DateDisplay.label(task.date!!, now.toLocalDate(), dateMode),
+                                if (!task.done && task.date != null) Text(DateDisplay.label(task.date, now.toLocalDate(), dateMode),
                                     Modifier.width(100.dp).clickable { toggleDateDisplay() }.padding(vertical = 16.dp)
                                         .semantics { contentDescription = "${dateMode.toggleDescription}：${task.title}" },
                                     color = Color(0xFFFFB366), style = MaterialTheme.typography.bodySmall, maxLines = 1)

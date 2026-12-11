@@ -32,6 +32,18 @@ import java.time.LocalTime
 class FlowActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 分组标题沿用集合点击入口，直接切换本组件偏好后返回桌面。
+        if (intent.getStringExtra("flow") == "toggle_group") {
+            if (savedInstanceState == null) {
+                val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                val group = PendingGroup.valueOf(intent.getStringExtra("group")!!)
+                OverviewPreferences.toggle(this, widgetId, intent.getLongExtra("tableId", 0), group)
+                runCatching { TaskWidgetProvider.refresh(this, widgetId) }
+                    .onFailure { android.util.Log.e("TaskWidget", "折叠分组后刷新失败", it) }
+            }
+            exitFlow()
+            return
+        }
         // 集合模板以Activity分发点击；日期切换不绘制页面，并兼容桌面缓存的旧日期点击。
         if (intent.getStringExtra("flow") in listOf("toggle_date_display", "cancel_date")) {
             if (savedInstanceState == null) {
@@ -79,7 +91,7 @@ class FlowActivity : ComponentActivity() {
                     .fold({ saved(); null }, { it.message ?: "保存失败，请重试。" })
             }
             "add", "edit" -> {
-                val initial = existing ?: TaskItem(0, tableId, "", date = if (view == TaskView.DATED) LocalDate.now() else null, createdOrder = 0)
+                val initial = existing ?: TaskItem(0, tableId, "", createdOrder = 0)
                 TaskEditor(initial, tableName, ::exitFlow,
                     onSave = { edited -> runCatching { TaskStore.saveTask(this, edited) }.fold({ saved(); null }, { it.message ?: "保存失败，请重试。" }) })
             }
@@ -95,7 +107,7 @@ class FlowActivity : ComponentActivity() {
                 var error by remember { mutableStateOf("") }
                 val wording = when (action) {
                     "complete" -> "完成这项任务？" to "确认后进入已完成最上方。"
-                    "restore" -> "恢复为未完成？" to if (task.date != null) "保留原日期，回到有日期并按日期排序。" else "回到无日期最上方。"
+                    "restore" -> "恢复为未完成？" to if (task.date != null) "保留原日期，回到有日期分组并按日期排序。" else "回到无日期分组最上方。"
                     else -> "删除这项任务？" to "删除后无法恢复。"
                 }
                 OperationDialog(wording.first, "“${task.title}”\n${wording.second}${if (error.isNotEmpty()) "\n$error" else ""}", {
